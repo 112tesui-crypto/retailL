@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { BookOpen, Plus, User, FileText } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 
@@ -12,6 +13,28 @@ interface HeaderProps {
 
 export function Header({ onAddBook, onProfileClick, currentView, onViewChange }: HeaderProps) {
   const { user } = useAuth();
+
+  const getRoleBadgeVariant = (role: string) => {
+    switch (role) {
+      case 'admin':
+        return 'destructive';
+      case 'cashier':
+        return 'secondary';
+      default:
+        return 'outline';
+    }
+  };
+
+  const getRoleDisplayName = (role: string) => {
+    switch (role) {
+      case 'admin':
+        return 'Admin';
+      case 'cashier':
+        return 'Cashier';
+      default:
+        return 'User';
+    }
+  };
 
   return (
     <header className="bg-white shadow-sm border-b">
@@ -49,8 +72,15 @@ export function Header({ onAddBook, onProfileClick, currentView, onViewChange }:
               </Button>
             )}
             
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-600">Welcome, {user?.name}</span>
+            <div className="flex items-center space-x-3">
+              <div className="text-right">
+                <div className="flex items-center space-x-2">
+                  <span className="text-sm text-gray-600">Welcome, {user?.name}</span>
+                  <Badge variant={getRoleBadgeVariant(user?.role || 'user')} className="text-xs">
+                    {getRoleDisplayName(user?.role || 'user')}
+                  </Badge>
+                </div>
+              </div>
               <Button
                 variant="outline"
                 size="sm"

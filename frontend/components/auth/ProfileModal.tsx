@@ -3,10 +3,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/use-toast';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { User, Lock } from 'lucide-react';
+import { User, Lock, Shield } from 'lucide-react';
 import { useAuth, useBackend } from '../../hooks/useAuth';
 
 interface ProfileModalProps {
@@ -118,12 +119,52 @@ export function ProfileModal({ onClose }: ProfileModalProps) {
     });
   };
 
+  const getRoleBadgeVariant = (role: string) => {
+    switch (role) {
+      case 'admin':
+        return 'destructive';
+      case 'cashier':
+        return 'secondary';
+      default:
+        return 'outline';
+    }
+  };
+
+  const getRoleDisplayName = (role: string) => {
+    switch (role) {
+      case 'admin':
+        return 'Administrator';
+      case 'cashier':
+        return 'Cashier';
+      default:
+        return 'User';
+    }
+  };
+
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
-          <DialogTitle>Account Settings</DialogTitle>
+          <DialogTitle className="flex items-center space-x-2">
+            <User className="h-5 w-5" />
+            <span>Account Settings</span>
+          </DialogTitle>
         </DialogHeader>
+        
+        <div className="mb-4 p-4 bg-gray-50 rounded-lg">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="font-medium">{user?.name}</h3>
+              <p className="text-sm text-gray-600">{user?.email}</p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <Shield className="h-4 w-4 text-gray-500" />
+              <Badge variant={getRoleBadgeVariant(user?.role || 'user')}>
+                {getRoleDisplayName(user?.role || 'user')}
+              </Badge>
+            </div>
+          </div>
+        </div>
         
         <Tabs defaultValue="profile" className="w-full">
           <TabsList className="grid w-full grid-cols-2">

@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { BookOpen, LogIn, UserPlus } from 'lucide-react';
+import { BookOpen, LogIn, UserPlus, Users } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 
 export function LoginForm() {
@@ -57,6 +58,26 @@ export function LoginForm() {
     }
   };
 
+  const handleDemoLogin = async (email: string, role: string) => {
+    setIsLoading(true);
+    try {
+      await login(email, 'password123');
+      toast({
+        title: 'Success',
+        description: `Logged in as ${role}`,
+      });
+    } catch (error: any) {
+      console.error('Demo login error:', error);
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to login',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
@@ -74,8 +95,9 @@ export function LoginForm() {
           </CardHeader>
           <CardContent>
             <Tabs defaultValue="login" className="w-full">
-              <TabsList className="grid w-full grid-cols-2">
+              <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="login">Login</TabsTrigger>
+                <TabsTrigger value="demo">Demo</TabsTrigger>
                 <TabsTrigger value="register">Register</TabsTrigger>
               </TabsList>
               
@@ -108,6 +130,78 @@ export function LoginForm() {
                     {isLoading ? 'Logging in...' : 'Login'}
                   </Button>
                 </form>
+              </TabsContent>
+
+              <TabsContent value="demo">
+                <div className="space-y-4">
+                  <div className="text-center mb-4">
+                    <Users className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+                    <h3 className="text-lg font-semibold">Demo Accounts</h3>
+                    <p className="text-sm text-gray-600">Try the system with pre-configured accounts</p>
+                  </div>
+                  
+                  <div className="space-y-3">
+                    <div className="p-4 border rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          <h4 className="font-medium">Administrator</h4>
+                          <p className="text-sm text-gray-600">admin@library.com</p>
+                        </div>
+                        <Badge variant="destructive">Admin</Badge>
+                      </div>
+                      <Button 
+                        onClick={() => handleDemoLogin('admin@library.com', 'Administrator')}
+                        disabled={isLoading}
+                        className="w-full"
+                        size="sm"
+                      >
+                        Login as Admin
+                      </Button>
+                    </div>
+                    
+                    <div className="p-4 border rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          <h4 className="font-medium">Cashier</h4>
+                          <p className="text-sm text-gray-600">cashier@library.com</p>
+                        </div>
+                        <Badge variant="secondary">Cashier</Badge>
+                      </div>
+                      <Button 
+                        onClick={() => handleDemoLogin('cashier@library.com', 'Cashier')}
+                        disabled={isLoading}
+                        variant="outline"
+                        className="w-full"
+                        size="sm"
+                      >
+                        Login as Cashier
+                      </Button>
+                    </div>
+                    
+                    <div className="p-4 border rounded-lg">
+                      <div className="flex items-center justify-between mb-2">
+                        <div>
+                          <h4 className="font-medium">Regular User</h4>
+                          <p className="text-sm text-gray-600">user@library.com</p>
+                        </div>
+                        <Badge variant="outline">User</Badge>
+                      </div>
+                      <Button 
+                        onClick={() => handleDemoLogin('user@library.com', 'User')}
+                        disabled={isLoading}
+                        variant="outline"
+                        className="w-full"
+                        size="sm"
+                      >
+                        Login as User
+                      </Button>
+                    </div>
+                  </div>
+                  
+                  <div className="text-center text-xs text-gray-500 mt-4">
+                    All demo accounts use password: <code className="bg-gray-100 px-1 rounded">password123</code>
+                  </div>
+                </div>
               </TabsContent>
               
               <TabsContent value="register">
