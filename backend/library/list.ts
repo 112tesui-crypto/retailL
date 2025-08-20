@@ -6,6 +6,9 @@ import type { ListBooksResponse } from "./types";
 interface ListBooksParams {
   search?: Query<string>;
   author?: Query<string>;
+  category?: Query<string>;
+  genre?: Query<string>;
+  language?: Query<string>;
   yearFrom?: Query<number>;
   yearTo?: Query<number>;
   limit?: Query<number>;
@@ -24,7 +27,7 @@ export const list = api<ListBooksParams, ListBooksResponse>(
     let paramIndex = 1;
 
     if (params.search) {
-      whereConditions.push(`(title ILIKE $${paramIndex} OR author ILIKE $${paramIndex})`);
+      whereConditions.push(`(title ILIKE $${paramIndex} OR author ILIKE $${paramIndex} OR description ILIKE $${paramIndex})`);
       queryParams.push(`%${params.search}%`);
       paramIndex++;
     }
@@ -32,6 +35,24 @@ export const list = api<ListBooksParams, ListBooksResponse>(
     if (params.author) {
       whereConditions.push(`author ILIKE $${paramIndex}`);
       queryParams.push(`%${params.author}%`);
+      paramIndex++;
+    }
+
+    if (params.category) {
+      whereConditions.push(`category ILIKE $${paramIndex}`);
+      queryParams.push(`%${params.category}%`);
+      paramIndex++;
+    }
+
+    if (params.genre) {
+      whereConditions.push(`genre ILIKE $${paramIndex}`);
+      queryParams.push(`%${params.genre}%`);
+      paramIndex++;
+    }
+
+    if (params.language) {
+      whereConditions.push(`language ILIKE $${paramIndex}`);
+      queryParams.push(`%${params.language}%`);
       paramIndex++;
     }
 
@@ -56,7 +77,9 @@ export const list = api<ListBooksParams, ListBooksResponse>(
 
     // Get books
     const booksQuery = `
-      SELECT id, title, author, isbn, publication_year, cover_image_url, created_at, updated_at
+      SELECT id, title, author, isbn, publication_year, cover_image_url,
+             category, genre, language, pages, publisher, description,
+             created_at, updated_at
       FROM books 
       ${whereClause}
       ORDER BY created_at DESC
@@ -70,6 +93,12 @@ export const list = api<ListBooksParams, ListBooksResponse>(
       isbn: string;
       publication_year: number;
       cover_image_url: string | null;
+      category: string | null;
+      genre: string | null;
+      language: string | null;
+      pages: number | null;
+      publisher: string | null;
+      description: string | null;
       created_at: Date;
       updated_at: Date;
     }>(booksQuery, ...queryParams, limit, offset);
@@ -82,6 +111,12 @@ export const list = api<ListBooksParams, ListBooksResponse>(
         isbn: book.isbn,
         publicationYear: book.publication_year,
         coverImageUrl: book.cover_image_url || undefined,
+        category: book.category || undefined,
+        genre: book.genre || undefined,
+        language: book.language || undefined,
+        pages: book.pages || undefined,
+        publisher: book.publisher || undefined,
+        description: book.description || undefined,
         createdAt: book.created_at,
         updatedAt: book.updated_at,
       })),

@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Edit, Trash2, BookOpen } from 'lucide-react';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/use-toast';
-import backend from '~backend/client';
+import { useBackend } from '../hooks/useAuth';
 import type { Book } from '~backend/library/types';
 
 interface BookCardProps {
@@ -14,6 +14,7 @@ interface BookCardProps {
 }
 
 export function BookCard({ book, onEdit }: BookCardProps) {
+  const backend = useBackend();
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
@@ -61,10 +62,29 @@ export function BookCard({ book, onEdit }: BookCardProps) {
           <div className="space-y-2">
             <h3 className="font-semibold text-lg line-clamp-2">{book.title}</h3>
             <p className="text-gray-600 text-sm">by {book.author}</p>
-            <div className="flex items-center justify-between">
+            
+            <div className="flex flex-wrap gap-1">
               <Badge variant="secondary">{book.publicationYear}</Badge>
-              <span className="text-xs text-gray-500">ISBN: {book.isbn}</span>
+              {book.category && (
+                <Badge variant="outline">{book.category}</Badge>
+              )}
+              {book.genre && (
+                <Badge variant="outline">{book.genre}</Badge>
+              )}
+              {book.language && book.language !== 'English' && (
+                <Badge variant="outline">{book.language}</Badge>
+              )}
             </div>
+            
+            <div className="text-xs text-gray-500 space-y-1">
+              <div>ISBN: {book.isbn}</div>
+              {book.publisher && <div>Publisher: {book.publisher}</div>}
+              {book.pages && <div>Pages: {book.pages}</div>}
+            </div>
+            
+            {book.description && (
+              <p className="text-sm text-gray-600 line-clamp-2">{book.description}</p>
+            )}
           </div>
         </div>
       </CardContent>

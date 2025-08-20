@@ -5,6 +5,12 @@ export interface Book {
   isbn: string;
   publicationYear: number;
   coverImageUrl?: string;
+  category?: string;
+  genre?: string;
+  language?: string;
+  pages?: number;
+  publisher?: string;
+  description?: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -15,6 +21,12 @@ export interface CreateBookRequest {
   isbn: string;
   publicationYear: number;
   coverImageUrl?: string;
+  category?: string;
+  genre?: string;
+  language?: string;
+  pages?: number;
+  publisher?: string;
+  description?: string;
 }
 
 export interface UpdateBookRequest {
@@ -24,11 +36,20 @@ export interface UpdateBookRequest {
   isbn?: string;
   publicationYear?: number;
   coverImageUrl?: string;
+  category?: string;
+  genre?: string;
+  language?: string;
+  pages?: number;
+  publisher?: string;
+  description?: string;
 }
 
 export interface ListBooksRequest {
   search?: string;
   author?: string;
+  category?: string;
+  genre?: string;
+  language?: string;
   yearFrom?: number;
   yearTo?: number;
   limit?: number;
@@ -55,4 +76,36 @@ export interface UploadCoverRequest {
 export interface UploadCoverResponse {
   uploadUrl: string;
   imageUrl: string;
+}
+
+export interface AuditLog {
+  id: number;
+  tableName: string;
+  recordId: number;
+  action: string;
+  oldValues?: any;
+  newValues?: any;
+  userId?: number;
+  userEmail?: string;
+  createdAt: Date;
+}
+
+export interface ListAuditLogsRequest {
+  tableName?: string;
+  recordId?: number;
+  action?: string;
+  userId?: number;
+  limit?: number;
+  offset?: number;
+}
+
+export interface ListAuditLogsResponse {
+  logs: AuditLog[];
+  total: number;
+}
+
+export interface BookClassification {
+  categories: string[];
+  genres: string[];
+  languages: string[];
 }

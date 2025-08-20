@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useQueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { useToast } from '@/components/ui/use-toast';
 import { Upload, X } from 'lucide-react';
-import backend from '~backend/client';
+import { useBackend } from '../hooks/useAuth';
 import type { Book, CreateBookRequest, UpdateBookRequest } from '~backend/library/types';
 
 interface BookFormProps {
@@ -16,18 +17,30 @@ interface BookFormProps {
 }
 
 export function BookForm({ book, onClose }: BookFormProps) {
+  const backend = useBackend();
   const [formData, setFormData] = useState({
     title: '',
     author: '',
     isbn: '',
     publicationYear: new Date().getFullYear(),
     coverImageUrl: '',
+    category: '',
+    genre: '',
+    language: 'English',
+    pages: '',
+    publisher: '',
+    description: '',
   });
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  const { data: classifications } = useQuery({
+    queryKey: ['classifications'],
+    queryFn: () => backend.library.getClassifications(),
+  });
 
   useEffect(() => {
     if (book) {
@@ -37,6 +50,12 @@ export function BookForm({ book, onClose }: BookFormProps) {
         isbn: book.isbn,
         publicationYear: book.publicationYear,
         coverImageUrl: book.coverImageUrl || '',
+        category: book.category || '',
+        genre: book.genre || '',
+        language: book.language || 'English',
+        pages: book.pages?.toString() || '',
+        publisher: book.publisher || '',
+        description: book.description || '',
       });
     }
   }, [book]);
@@ -45,6 +64,7 @@ export function BookForm({ book, onClose }: BookFormProps) {
     mutationFn: (data: CreateBookRequest) => backend.library.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['books'] });
+      queryClient.invalidateQueries({ queryKey: ['classifications'] });
       toast({
         title: 'Success',
         description: 'Book created successfully',
@@ -65,6 +85,7 @@ export function BookForm({ book, onClose }: BookFormProps) {
     mutationFn: (data: UpdateBookRequest) => backend.library.update(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['books'] });
+      queryClient.invalidateQueries({ queryKey: ['classifications'] });
       toast({
         title: 'Success',
         description: 'Book updated successfully',
@@ -118,7 +139,13 @@ export function BookForm({ book, onClose }: BookFormProps) {
 
     const data = {
       ...formData,
-      coverImageUrl: finalCoverUrl,
+      coverImageUrl: finalCoverUrl || undefined,
+      category: formData.category || undefined,
+      genre: formData.genre || undefined,
+      language: formData.language || undefined,
+      pages: formData.pages ? parseInt(formData.pages) : undefined,
+      publisher: formData.publisher || undefined,
+      description: formData.description || undefined,
     };
 
     if (book) {
@@ -142,52 +169,160 @@ export function BookForm({ book, onClose }: BookFormProps) {
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{book ? 'Edit Book' : 'Add New Book'}</DialogTitle>
         </DialogHeader>
         
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="title">Title</Label>
-            <Input
-              id="title"
-              value={formData.title}
-              onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
-              required
-            />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="title">Title *</Label>
+              <Input
+                id="title"
+                value={formData.title}
+                onChange={(e) => setFormData(prev => ({ ...prev, title: e.target.value }))}
+                required
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="author">Author *</Label>
+              <Input
+                id="author"
+                value={formData.author}
+                onChange={(e) => setFormData(prev => ({ ...prev, author: e.target.value }))}
+                required
+              />
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="isbn">ISBN *</Label>
+              <Input
+                id="isbn"
+                value={formData.isbn}
+                onChange={(e) => setFormData(prev => ({ ...prev, isbn: e.target.value }))}
+                required
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="year">Publication Year *</Label>
+              <Input
+                id="year"
+                type="number"
+                min="1000"
+                max={new Date().getFullYear() + 10}
+                value={formData.publicationYear}
+                onChange={(e) => setFormData(prev => ({ ...prev, publicationYear: parseInt(e.target.value) }))}
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="category">Category</Label>
+              <Select value={formData.category} onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select category..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">No Category</SelectItem>
+                  {classifications?.categories.map((category) => (
+                    <SelectItem key={category} value={category}>
+                      {category}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="Fiction">Fiction</SelectItem>
+                  <SelectItem value="Non-Fiction">Non-Fiction</SelectItem>
+                  <SelectItem value="Science">Science</SelectItem>
+                  <SelectItem value="History">History</SelectItem>
+                  <SelectItem value="Biography">Biography</SelectItem>
+                  <SelectItem value="Technology">Technology</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="genre">Genre</Label>
+              <Select value={formData.genre} onValueChange={(value) => setFormData(prev => ({ ...prev, genre: value }))}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select genre..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">No Genre</SelectItem>
+                  {classifications?.genres.map((genre) => (
+                    <SelectItem key={genre} value={genre}>
+                      {genre}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="Mystery">Mystery</SelectItem>
+                  <SelectItem value="Romance">Romance</SelectItem>
+                  <SelectItem value="Thriller">Thriller</SelectItem>
+                  <SelectItem value="Fantasy">Fantasy</SelectItem>
+                  <SelectItem value="Sci-Fi">Sci-Fi</SelectItem>
+                  <SelectItem value="Horror">Horror</SelectItem>
+                  <SelectItem value="Adventure">Adventure</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="language">Language</Label>
+              <Select value={formData.language} onValueChange={(value) => setFormData(prev => ({ ...prev, language: value }))}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select language..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {classifications?.languages.map((language) => (
+                    <SelectItem key={language} value={language}>
+                      {language}
+                    </SelectItem>
+                  ))}
+                  <SelectItem value="English">English</SelectItem>
+                  <SelectItem value="Indonesian">Indonesian</SelectItem>
+                  <SelectItem value="Spanish">Spanish</SelectItem>
+                  <SelectItem value="French">French</SelectItem>
+                  <SelectItem value="German">German</SelectItem>
+                  <SelectItem value="Japanese">Japanese</SelectItem>
+                  <SelectItem value="Chinese">Chinese</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="pages">Pages</Label>
+              <Input
+                id="pages"
+                type="number"
+                min="1"
+                value={formData.pages}
+                onChange={(e) => setFormData(prev => ({ ...prev, pages: e.target.value }))}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="publisher">Publisher</Label>
+              <Input
+                id="publisher"
+                value={formData.publisher}
+                onChange={(e) => setFormData(prev => ({ ...prev, publisher: e.target.value }))}
+              />
+            </div>
           </div>
           
           <div className="space-y-2">
-            <Label htmlFor="author">Author</Label>
-            <Input
-              id="author"
-              value={formData.author}
-              onChange={(e) => setFormData(prev => ({ ...prev, author: e.target.value }))}
-              required
-            />
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="isbn">ISBN</Label>
-            <Input
-              id="isbn"
-              value={formData.isbn}
-              onChange={(e) => setFormData(prev => ({ ...prev, isbn: e.target.value }))}
-              required
-            />
-          </div>
-          
-          <div className="space-y-2">
-            <Label htmlFor="year">Publication Year</Label>
-            <Input
-              id="year"
-              type="number"
-              min="1000"
-              max={new Date().getFullYear() + 10}
-              value={formData.publicationYear}
-              onChange={(e) => setFormData(prev => ({ ...prev, publicationYear: parseInt(e.target.value) }))}
-              required
+            <Label htmlFor="description">Description</Label>
+            <Textarea
+              id="description"
+              value={formData.description}
+              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+              rows={3}
             />
           </div>
           
